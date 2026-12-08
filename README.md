@@ -7,8 +7,23 @@
 ```powershell
 npm test            # 7 个自动化测试（假数据模式，不花钱）
 npm run mock        # 假数据模式启动，浏览器开 http://localhost:3000，填写页有“载入示例项目”
+npm run demo        # 课堂演示：预置一份完整 3 轮会话并启动，直接看最终诊断报告
 npm start           # 真实模型：需要 Windows 用户环境变量 DEEPSEEK_API_KEY
 ```
+
+## 课堂演示（本项目作为被检测的“项目”）
+
+`npm run demo` 会先把「学习效果检测 Agent」这个项目本身当作被检测项目，预置成一场**已完整走完 3 轮**的会话（放行单、追问、复盘、最终诊断报告都已填好），再以假数据模式启动服务。
+
+启动后，用浏览器打开：
+
+```
+http://localhost:3000/?sid=demo
+```
+
+即可直接看到这份填好数据的诊断报告：综合得分、甄别四格表、五个维度、以及全部坑的揭晓。填写页也新增了一个「▶ 查看演示报告」按钮，点击直达同一份报告。
+
+演示数据由 [`scripts/seed-demo.mjs`](scripts/seed-demo.mjs) 生成，写入 `data/demo/`（已被 git 忽略，随时可用 `node scripts/seed-demo.mjs` 重新生成）。
 
 模型与接口地址在 `config.json`（每个角色一个模型名）；密钥只从环境变量读取，不写进任何文件。
 

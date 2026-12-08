@@ -22,8 +22,10 @@ const api = async (path, method = 'GET', body) => {
 const show = (...nodes) => { app.replaceChildren(...nodes); window.scrollTo(0, 0); };
 const errBox = () => h('div', { class: 'err', id: 'err' });
 const setErr = (m) => { const e = document.getElementById('err'); if (e) e.textContent = m || ''; };
+const urlSid = () => new URLSearchParams(location.search).get('sid');
+const leave = () => { localStorage.removeItem('sid'); history.replaceState(null, '', location.pathname); };
 
-document.getElementById('reset').onclick = () => { if (confirm('放弃当前这场考试并回到填写页？（数据文件仍保留在 data 目录）')) { localStorage.removeItem('sid'); clearInterval(timer); renderForm(); } };
+document.getElementById('reset').onclick = () => { if (confirm('放弃当前这场考试并回到填写页？（数据文件仍保留在 data 目录）')) { leave(); clearInterval(timer); renderForm(); } };
 
 // ---------- 填写页 ----------
 const SAMPLE = {
@@ -76,13 +78,14 @@ function renderForm() {
       h('p', { class: 'hint' }, '写目标、用户、预算/时间/人手、硬底线、关键数据、关键假设。每个数字或事实标明来源：调研（写人数）、公开（附链接）、估算（写怎么估）。允许估算，但必须诚实标注，编造来源会重扣。'),
       items, h('button', { class: 'ghost', type: 'button', onclick: () => items.append(itemRow()) }, '＋ 增加一条'), ' ',
       h('button', { class: 'ghost', type: 'button', onclick: () => fill(SAMPLE) }, '载入示例项目')),
-    errBox(), submit);
+    errBox(), submit,
+    h('button', { class: 'ghost', style: 'margin-left:8px', onclick: () => { location.href = location.pathname + '?sid=demo'; } }, '▶ 查看演示报告'));
 }
 
 // ---------- 轮询入口 ----------
 async function poll() {
   clearInterval(timer);
-  const sid = localStorage.getItem('sid');
+  const sid = urlSid() || localStorage.getItem('sid');
   if (!sid) return renderForm();
   try {
     const s = await api('/' + sid);
@@ -92,11 +95,11 @@ async function poll() {
       return;
     }
     render(s);
-  } catch (e) { show(h('div', { class: 'card' }, h('p', { class: 'err' }, e.message), h('button', { onclick: () => { localStorage.removeItem('sid'); renderForm(); } }, '回到填写页'))); }
+  } catch (e) { show(h('div', { class: 'card' }, h('p', { class: 'err' }, e.message), h('button', { onclick: () => { leave(); renderForm(); } }, '回到填写页'))); }
 }
 
 function render(s) {
-  if (s.status === 'error') return show(h('div', { class: 'card' }, h('h2', {}, '出错了'), h('p', { class: 'err' }, s.error), h('p', { class: 'hint' }, '如果是限流或风控提示，请先停下，不要反复重试。'), h('button', { onclick: () => { localStorage.removeItem('sid'); renderForm(); } }, '回到填写页')));
+  if (s.status === 'error') return show(h('div', { class: 'card' }, h('h2', {}, '出错了'), h('p', { class: 'err' }, s.error), h('p', { class: 'hint' }, '如果是限流或风控提示，请先停下，不要反复重试。'), h('button', { onclick: () => { leave(); renderForm(); } }, '回到填写页')));
   if (s.status === 'done') return renderReport(s);
   const r = s.rounds.find((x) => x.round === s.round);
   const head = h('div', { class: 'card' }, h('h2', {}, `${s.title} · 第 ${s.round} / ${s.totalRounds} 轮`));
@@ -178,7 +181,7 @@ function renderReport(s) {
   const LV = { 1: '1 级 起步', 2: '2 级 及格边缘', 3: '3 级 良好', 4: '4 级 出色' };
   show(
     h('div', { class: 'card' }, h('h2', {}, `诊断报告：${s.title}`), h('p', {}, '综合得分（按权重折算）：', h('b', {}, `${r.total ?? '—'} / 100`)),
-      h('a', { href: `/api/sessions/${s.id}/report.md`, download: '' }, '导出为 Markdown'), ' · ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); localStorage.removeItem('sid'); renderForm(); } }, '再来一场')),
+      h('a', { href: '/api/sessions/' + s.id + '/report.md', download: '' }, '导出为 Markdown'), ' · ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); leave(); renderForm(); } }, '再来一场')),
     r.strengths?.length ? h('div', { class: 'card' }, h('h2', {}, '做得好的地方'), h('ul', {}, r.strengths.map((x) => h('li', {}, x)))) : null,
     r.growth_suggestions?.length ? h('div', { class: 'card' }, h('h2', {}, '最关键的成长点'), h('ul', {}, r.growth_suggestions.map((x) => h('li', {}, x)))) : null,
     h('div', { class: 'card' }, h('h2', {}, '甄别四格表'), h('table', {}, h('tr', {}, ['命中', '漏报·致命', '漏报·一般', '误报', '正确放行'].map((t) => h('th', {}, t))),
