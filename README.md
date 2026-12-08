@@ -7,7 +7,7 @@
 ```powershell
 npm test            # 7 个自动化测试（假数据模式，不花钱）
 npm run mock        # 假数据模式启动，浏览器开 http://localhost:3000，填写页有“载入示例项目”
-npm start           # 真实模型：需要 Windows 用户环境变量 AIHUBMIX_API_KEY
+npm start           # 真实模型：需要 Windows 用户环境变量 DEEPSEEK_API_KEY
 ```
 
 模型与接口地址在 `config.json`（每个角色一个模型名）；密钥只从环境变量读取，不写进任何文件。

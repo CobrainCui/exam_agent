@@ -1,17 +1,35 @@
 {
-  "baseUrl": "https://aihubmix.com/v1",
+  "baseUrl": "https://api.deepseek.com",
   "models": {
-    "generator": "gpt-6.2-sol",
-    "verifier": "gpt-6.2-sol",
-    "host": "gemini-4-neon",
-    "judge": "gpt-6.2-sol"
+    "generator": "deepseek-chat",
+    "verifier": "deepseek-chat",
+    "host": "deepseek-chat",
+    "judge": "deepseek-chat"
   },
-  "temperature": { "generator": 0.8, "verifier": 0.2, "host": 0.5, "judge": 0.2 },
+  "temperature": {
+    "generator": 0.8,
+    "verifier": 0.2,
+    "host": 0.5,
+    "judge": 0.2
+  },
   "timeoutMs": 120000,
   "rounds": 3,
-  "injectsPerRound": [2, 4],
-  "trapsPerRound": [0, 3],
+  "injectsPerRound": [
+    2,
+    4
+  ],
+  "trapsPerRound": [
+    0,
+    3
+  ],
   "judgeRuns": 2,
   "passLine": 0.5,
-  "weights": { "问题定义与拆解": 0.225, "甄别挑刺与把关": 0.225, "带着反馈的敏捷迭代": 0.225, "人的主导权与拍板": 0.225, "创意破局与跨界联想": 0.1 }
+  "weights": {
+    "问题定义与拆解": 0.225,
+    "甄别挑刺与把关": 0.225,
+    "带着反馈的敏捷迭代": 0.225,
+    "人的主导权与拍板": 0.225,
+    "创意破局与跨界联想": 0.1
+  },
+  "apiKeyEnv": "DEEPSEEK_API_KEY"
 }

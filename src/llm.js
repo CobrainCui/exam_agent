@@ -8,8 +8,9 @@ export async function chatJson({ role, system, user, mockCtx }, cfg) {
     callLog.push({ role, system, user });
     return mockChat(role, mockCtx);
   }
-  const key = process.env.AIHUBMIX_API_KEY;
-  if (!key) throw new Error('没找到环境变量 AIHUBMIX_API_KEY。可先用假数据模式：设置 MOCK_LLM=1');
+  const envName = cfg.apiKeyEnv || 'DEEPSEEK_API_KEY';
+  const key = process.env[envName];
+  if (!key) throw new Error(`没找到环境变量 ${envName}。可先用假数据模式：npm run mock`);
   let lastErr;
   for (let i = 0; i < 2; i++) { // 只在“返回内容不是合法 JSON”时重试一次；接口报错（含限流/风控）不重试
     const text = await post(role, system, user, cfg, key);
