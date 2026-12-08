@@ -1,0 +1,26 @@
+:root { --bg:#f6f5f1; --card:#fff; --ink:#222; --mute:#6b6b6b; --line:#dcd9d0; --accent:#2f5d8a; --warn:#b3402a; --ok:#2e7d4f; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+h1 { font-size:18px; margin:0; } h1 small { color:var(--mute); font-weight:normal; margin-left:8px; }
+main { max-width:1100px; margin:20px auto; padding:0 16px 60px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 18px; margin-bottom:14px; }
+h2 { font-size:17px; margin:0 0 10px; } h3 { font-size:15px; margin:14px 0 6px; }
+label { display:block; font-weight:600; margin:10px 0 4px; }
+input[type=text], textarea, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+textarea { min-height:70px; resize:vertical; }
+button { padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+button.ghost { background:transparent; color:var(--mute); border:1px solid var(--line); }
+.row { display:grid; grid-template-columns:90px 1fr 90px 1fr 32px; gap:6px; margin-bottom:6px; align-items:start; }
+.cols { display:grid; grid-template-columns:1fr 1.2fr; gap:16px; } @media (max-width:800px){ .cols{grid-template-columns:1fr;} .row{grid-template-columns:1fr 1fr;} }
+.inject { border-left:4px solid var(--accent); }
+.inject b { color:var(--accent); }
+.hint { color:var(--mute); font-size:13px; }
+.err { color:var(--warn); margin:8px 0; }
+.good { color:var(--ok); } .bad { color:var(--warn); }
+.pill { display:inline-block; padding:0 8px; border-radius:10px; font-size:12px; background:#eee; margin-right:6px; }
+table { border-collapse:collapse; width:100%; } td, th { border:1px solid var(--line); padding:6px 10px; text-align:center; }
+blockquote { margin:4px 0; padding:4px 10px; border-left:3px solid var(--line); color:#444; background:#faf9f6; }
+.spin { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:r 1s linear infinite; vertical-align:-2px; margin-right:6px; }
+@keyframes r { to { transform:rotate(360deg);} }

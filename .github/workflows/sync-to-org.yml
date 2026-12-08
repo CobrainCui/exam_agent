@@ -1,0 +1,33 @@
+name: Sync to org repository
+
+# 个人仓库 (CobrainCui/exam_agent) 每次 push 后，自动把 main 分支镜像到
+# 组织仓库 (BNU-RenbenAI-PBL/ZizhouCui_ExamAgent)。
+# 需要一个有组织仓库写权限的 Token，存为本仓库 Secret：ORG_SYNC_TOKEN
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: sync-to-org
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push to org repository
+        env:
+          ORG_SYNC_TOKEN: ${{ secrets.ORG_SYNC_TOKEN }}
+          ORG_REPO: https://github.com/BNU-RenbenAI-PBL/ZizhouCui_ExamAgent.git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 组织仓库是只读镜像，强制推送保证与个人仓库一致
+          git push "https://x-access-token:${ORG_SYNC_TOKEN}@github.com/BNU-RenbenAI-PBL/ZizhouCui_ExamAgent.git" "HEAD:main" --force

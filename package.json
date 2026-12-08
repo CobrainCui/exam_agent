@@ -1,0 +1,12 @@
+{
+  "name": "exam-agent",
+  "version": "0.1.0",
+  "description": "学习效果检测 Agent（MVP：自测模式、纯文字、单人、3 轮）",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "mock": "set MOCK_LLM=1&& node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}
