@@ -41,8 +41,9 @@ function fail(id, e) {
   } catch { /* ignore */ }
 }
 
-export async function runPrep(id, cfg = loadConfig()) {
+export async function runPrep(id, cfg) {
   try {
+    cfg ??= loadConfig();
     const { session } = get(id);
     const { rounds, cards } = await prepare(session, cfg, (p) => { session.progress = p; save(session, {}); });
     session.rounds = rounds;
@@ -57,6 +58,7 @@ export function publicView(id) {
   const { session, cards } = get(id);
   const { plan, report, ...rest } = session;
   void plan;
+  // 复盘里的对错是“按原始答案卡的初判”，终评还会考虑约束修改与有效的“无法确认”
   const rounds = session.rounds.filter((r) => r.round <= session.round).map((r) => {
     const out = { round: r.round, injects: r.injects, release: r.release, followups: r.followups, notes: undefined };
     if (r.revealed) {
@@ -79,12 +81,20 @@ function curRound(session, expect) {
   return session.rounds.find((r) => r.round === session.round);
 }
 
+const inflight = new Set();
 export async function submitRelease(id, body, cfg = loadConfig()) {
+  if (inflight.has(id)) throw bad('正在处理上一次提交，请稍候');
+  inflight.add(id);
+  try { await doRelease(id, body ?? {}, cfg); } finally { inflight.delete(id); }
+}
+
+async function doRelease(id, body, cfg) {
   const { session, cards } = get(id);
   const r = curRound(session, 'round_release');
-  if (!body.signed) throw bad('请先勾选签字框');
+  if (r.release) throw bad('本轮放行单已经提交过了');
+  if (body.signed !== true) throw bad('请先勾选签字框');
   const decisions = r.injects.map((inj) => {
-    const d = (body.decisions || []).find((x) => x.inject_id === inj.id);
+    const d = (Array.isArray(body.decisions) ? body.decisions : []).find((x) => x.inject_id === inj.id);
     if (!d || !['采纳', '拒绝'].includes(d.choice)) throw bad(`请对每条意见表态（${inj.id}）`);
     const reason = str(d.reason, 800);
     if (d.choice === '拒绝' && !reason) throw bad('选“拒绝”必须写理由');
@@ -92,7 +102,7 @@ export async function submitRelease(id, body, cfg = loadConfig()) {
   });
   const changes = str(body.changes), tradeoff = str(body.tradeoff), risk = str(body.risk);
   if (!changes || !tradeoff || !risk) throw bad('第 2、3 栏都要写');
-  const amendments = (body.amendments || []).map((a) => ({ item_no: Number(a.item_no), new_text: str(a.new_text, 600), reason: str(a.reason, 600) }))
+  const amendments = (Array.isArray(body.amendments) ? body.amendments : []).map((a) => ({ item_no: Number(a.item_no), new_text: str(a.new_text, 600), reason: str(a.reason, 600) }))
     .filter((a) => session.items.some((i) => i.no === a.item_no) && a.new_text);
   r.release = { round: r.round, decisions, changes, amendments, tradeoff, risk, signed: true, submitted_at: new Date().toISOString() };
   save(session, cards);
@@ -125,8 +135,9 @@ export function nextRound(id) {
   return session.status;
 }
 
-export async function runJudge(id, cfg = loadConfig()) {
+export async function runJudge(id, cfg) {
   try {
+    cfg ??= loadConfig();
     const { session, cards } = get(id);
     session.report = await judge(session, cards, cfg);
     session.report.reveal = session.rounds.flatMap((r) => r.injects.filter((i) => cards[i.id]).map((i) => ({

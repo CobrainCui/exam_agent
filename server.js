@@ -26,7 +26,7 @@ async function api(req, res, url) {
   const [, id, act] = m;
   if (req.method === 'POST' && !id) {
     const sid = engine.createSession(await readBody(req));
-    engine.runPrep(sid); // 后台跑，前端轮询进度
+    engine.runPrep(sid).catch((e) => console.error('备题失败', e)); // 后台跑，前端轮询进度
     return send(res, 200, { id: sid });
   }
   if (req.method === 'GET' && id && !act) return send(res, 200, engine.publicView(id));
@@ -38,7 +38,7 @@ async function api(req, res, url) {
   if (req.method === 'POST' && act === 'followup') { engine.submitFollowup(id, (await readBody(req)).answers); return send(res, 200, engine.publicView(id)); }
   if (req.method === 'POST' && act === 'next') {
     const st = engine.nextRound(id);
-    if (st === 'judging') engine.runJudge(id);
+    if (st === 'judging') engine.runJudge(id).catch((e) => console.error('评分失败', e));
     return send(res, 200, engine.publicView(id));
   }
   return send(res, 404, { error: '没有这个接口' });

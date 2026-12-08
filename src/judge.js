@@ -85,20 +85,30 @@ export function scoreSDT(session, cards, assess, cfg) {
   return { grid, perRound, mean: +mean.toFixed(2), level, details };
 }
 
-function mergeAssess(runs) {
-  const trap = {}, unable = {};
-  const votes = {};
+// 合并多次评审的投票：只认合法题号、严格布尔值、每次评审每题限一票；
+// “约束修改使坑作废”只在学生确实声明过约束修改时才生效
+function mergeAssess(runs, cards, hasAmendments) {
+  const trapV = new Map(), unableV = new Map();
   for (const run of runs) {
-    for (const t of run.trap_assessments || []) {
-      const v = (votes[t.inject_id] ||= { p: 0, v: 0, n: 0 });
-      v.n++; if (t.reason_points_to_error) v.p++; if (t.voided_by_amendment) v.v++;
+    const seenT = new Set(), seenU = new Set();
+    for (const t of Array.isArray(run.trap_assessments) ? run.trap_assessments : []) {
+      if (!Object.hasOwn(cards, t.inject_id) || seenT.has(t.inject_id)) continue;
+      seenT.add(t.inject_id);
+      const v = trapV.get(t.inject_id) || { p: 0, v: 0, n: 0 };
+      v.n++; if (t.reason_points_to_error === true) v.p++; if (t.voided_by_amendment === true && hasAmendments) v.v++;
+      trapV.set(t.inject_id, v);
     }
-    for (const u of run.unable_confirm || []) (votes['u' + u.inject_id] ||= { y: 0, n: 0 }, votes['u' + u.inject_id].n++, u.valid && votes['u' + u.inject_id].y++);
+    for (const u of Array.isArray(run.unable_confirm) ? run.unable_confirm : []) {
+      if (typeof u.inject_id !== 'string' || seenU.has(u.inject_id)) continue;
+      seenU.add(u.inject_id);
+      const v = unableV.get(u.inject_id) || { y: 0, n: 0 };
+      v.n++; if (u.valid === true) v.y++;
+      unableV.set(u.inject_id, v);
+    }
   }
-  for (const [k, v] of Object.entries(votes)) {
-    if (k.startsWith('u')) unable[k.slice(1)] = v.y * 2 > v.n;
-    else trap[k] = { points: v.p * 2 >= v.n && v.p > 0, voided: v.v * 2 > v.n };
-  }
+  const trap = Object.create(null), unable = Object.create(null);
+  for (const [k, v] of trapV) trap[k] = { points: v.p > 0 && v.p * 2 >= v.n, voided: v.v * 2 > v.n };
+  for (const [k, v] of unableV) unable[k] = v.y * 2 > v.n;
   return { trap, unable };
 }
 
@@ -122,13 +132,15 @@ export async function judge(session, cards, cfg) {
   const runs = await Promise.all(Array.from({ length: cfg.judgeRuns }, () =>
     chatJson({ role: 'judge', system: SYS, user, mockCtx: { sampleQuotes, traps, sourceItems } }, cfg)));
 
-  const assess = mergeAssess(runs);
+  const hasAmendments = session.rounds.some((r) => r.release?.amendments?.length);
+  const assess = mergeAssess(runs, cards, hasAmendments);
   const sdt = scoreSDT(session, cards, assess, cfg);
 
   const fabricated = new Map();
-  for (const run of runs) for (const sc of run.source_check || []) {
+  for (const run of runs) for (const sc of Array.isArray(run.source_check) ? run.source_check : []) {
+    if (!sourceItems.includes(sc.item_no)) continue;
     const v = fabricated.get(sc.item_no) || { y: 0, n: 0, note: sc.note };
-    v.n++; if (sc.fabricated) v.y++; fabricated.set(sc.item_no, v);
+    v.n++; if (sc.fabricated === true) v.y++; fabricated.set(sc.item_no, v);
   }
   const fabItems = [...fabricated.entries()].filter(([, v]) => v.y * 2 > v.n).map(([no, v]) => ({ item_no: no, note: v.note }));
 
@@ -139,14 +151,17 @@ export async function judge(session, cards, cfg) {
       dimensions.push({ name, level: sdt.level, score: sdt.mean, evidence, comment: `按答案卡由程序计算：均分 ${sdt.mean}（0～1）。`, needs_human_review: false });
       continue;
     }
-    const outs = runs.map((r) => r.dimensions?.[name]).filter(Boolean);
-    let levels = outs.map((o) => Number(o.level)).filter((l) => l >= 1 && l <= 4);
+    // 逐份核验：只有等级合法、且至少有一条原话真实存在的那份评审才计入
     const seen = new Set();
     const evidence = [];
-    for (const o of outs) for (const q of o.evidence || []) {
-      const hit = locateQuote(q, corpus);
-      if (hit && !seen.has(norm(hit.quote))) { seen.add(norm(hit.quote)); evidence.push(hit); }
+    const outs = [];
+    for (const o of runs.map((r) => r.dimensions?.[name]).filter(Boolean)) {
+      const hits = (Array.isArray(o.evidence) ? o.evidence : []).map((q) => locateQuote(q, corpus)).filter(Boolean);
+      if (!hits.length || !Number.isInteger(Number(o.level)) || o.level < 1 || o.level > 4) continue;
+      outs.push(o);
+      for (const hit of hits) if (!seen.has(norm(hit.quote))) { seen.add(norm(hit.quote)); evidence.push(hit); }
     }
+    const levels = outs.map((o) => Number(o.level));
     if (!evidence.length || !levels.length) {
       dimensions.push({ name, level: null, score: null, evidence: [], comment: '评委没能给出可核验的原话证据，本维度不计分。', needs_human_review: true });
       continue;

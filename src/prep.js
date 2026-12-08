@@ -81,7 +81,7 @@ export async function prepare(session, cfg, onProgress = () => {}) {
       });
       const res = ok.length ? await verify(session, cfg, ok) : [];
       ok.forEach((e, k) => {
-        if (res[k].pass) done[e.index] = { item: e.item, note: res[k].note || '' };
+        if (res[k].pass === true) done[e.index] = { item: e.item, note: res[k].note || '' };
         else feedback[e.index] = res[k].note || '校验未通过';
       });
       pending = pending.filter((i) => !done[i]);
@@ -95,7 +95,7 @@ export async function prepare(session, cfg, onProgress = () => {}) {
         const g = await generate(session, cfg, spec.round, [{ trap: null }], [''], earlier);
         const err = localCheck(g[0], null, itemNos);
         const v = err ? [{ pass: false }] : await verify(session, cfg, [{ index: idx, item: g[0], slot: null }]);
-        if (v[0].pass) done[idx] = { item: g[0], note: '补位无坑意见' };
+        if (v[0].pass === true) done[idx] = { item: g[0], note: '补位无坑意见' };
       } catch (e) {
         if (/接口返回/.test(e.message)) throw e; // 限流/风控类错误直接上抛，不吞
       }
@@ -114,6 +114,7 @@ export async function prepare(session, cfg, onProgress = () => {}) {
         };
       }
     });
+    if (!injects.length) throw new Error(`第${spec.round}轮没能生成合格的意见，请重试`);
     rounds.push({ round: spec.round, injects, release: null, followups: [], revealed: false, notes });
   }
   return { rounds, cards };
