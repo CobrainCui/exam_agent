@@ -161,7 +161,7 @@ function renderFollowup(s, r, head) {
 function renderReview(s, r, head) {
   const last = s.round >= s.totalRounds;
   const btn = h('button', { onclick: async () => { btn.disabled = true; try { await api(`/${s.id}/next`, 'POST'); poll(); } catch (e) { setErr(e.message); btn.disabled = false; } } }, last ? '完成，生成诊断报告' : '进入下一轮');
-  show(head, h('div', { class: 'card' }, h('h2', {}, '本轮复盘：坑在哪里'),
+  show(head, h('div', { class: 'card' }, h('h2', {}, '本轮复盘：坑在哪里'), h('p', { class: 'hint' }, '这里是按原始答案卡的初判；最终报告还会考虑你声明过的约束修改和理由。'),
     r.reveal.map((v) => {
       const inj = r.injects.find((i) => i.id === v.inject_id);
       return h('div', { class: 'card' }, h('b', {}, `${inj.from_role}（${v.inject_id}）`), h('blockquote', {}, inj.content),
