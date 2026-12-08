@@ -1,10 +1,10 @@
 {
   "baseUrl": "https://api.deepseek.com",
   "models": {
-    "generator": "deepseek-chat",
-    "verifier": "deepseek-chat",
-    "host": "deepseek-chat",
-    "judge": "deepseek-chat"
+    "generator": "deepseek-v4-pro",
+    "verifier": "deepseek-v4-pro",
+    "host": "deepseek-v4-pro",
+    "judge": "deepseek-v4-pro"
   },
   "temperature": {
     "generator": 0.8,

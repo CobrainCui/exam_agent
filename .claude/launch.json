@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "exam-mock", "runtimeExecutable": "node", "runtimeArgs": ["server.js", "--mock"], "port": 3000 }
+    { "name": "exam-mock", "runtimeExecutable": "node", "runtimeArgs": ["mvp/server.js", "--mock"], "port": 3000 }
   ]
 }
